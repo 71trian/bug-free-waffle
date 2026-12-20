@@ -1,0 +1,67 @@
+{
+    "schema":  1,
+    "generated_at":  "2026-12-20T23:56:43+08:00",
+    "base_url":  "http://yunan6688.de5.net",
+    "apps":  [
+                 {
+                     "key":  "pipigou",
+                     "name":  "皮皮狗4K",
+                     "package":  "com.pipigou.cn",
+                     "versionCode":  120,
+                     "versionName":  "8.81",
+                     "minSdk":  16,
+                     "size":  36031638,
+                     "sha256":  "D8C64E0D8DE2468EB5B34C31730FFA9C4B295FA1EA6F3A11AEE24B4B795B11E4",
+                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/pipigou_120.apk",
+                     "replace_packages":  [
+
+                                          ],
+                     "uninstall_before_install":  false
+                 },
+                 {
+                     "key":  "jumi",
+                     "name":  "剧迷TV",
+                     "package":  "com.jumi.tv",
+                     "versionCode":  400,
+                     "versionName":  "4.0",
+                     "minSdk":  19,
+                     "size":  25888820,
+                     "sha256":  "9E8F6CC638F09B5A3983E86C90425C60FF4F779684F6856904185D804E941979",
+                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/jumi_400.apk",
+                     "replace_packages":  [
+
+                                          ],
+                     "uninstall_before_install":  false
+                 },
+                 {
+                     "key":  "hongguo",
+                     "name":  "红果短剧",
+                     "package":  "rocks.aston.hongguotv.android5test",
+                     "versionCode":  191,
+                     "versionName":  "0.2.192",
+                     "minSdk":  21,
+                     "size":  31364236,
+                     "sha256":  "8F2C0C6E0A9A0BB5B2FB56EE29DDA43401F3C55A580DDA90C00AF74D1DBF3FA4",
+                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/hongguo_191.apk",
+                     "replace_packages":  [
+
+                                          ],
+                     "uninstall_before_install":  false
+                 },
+                 {
+                     "key":  "nkzb",
+                     "name":  "耐看直播",
+                     "package":  "com.nkzb.tv",
+                     "versionCode":  200,
+                     "versionName":  "2.0",
+                     "minSdk":  19,
+                     "size":  20583450,
+                     "sha256":  "92BF2D9C0A39E56AB6D8525692F3BF195848D5E5B1798A14C2DFF03A16E5A21E",
+                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/nkzb_200.apk",
+                     "replace_packages":  [
+
+                                          ],
+                     "uninstall_before_install":  false
+                 }
+             ]
+}
