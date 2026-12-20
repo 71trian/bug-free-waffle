@@ -1,20 +1,20 @@
 {
     "schema":  1,
-    "generated_at":  "2026-12-20T23:56:43+08:00",
+    "generated_at":  "2026-12-21T01:21:12+08:00",
     "base_url":  "http://yunan6688.de5.net",
     "apps":  [
                  {
-                     "key":  "pipigou",
-                     "name":  "皮皮狗4K",
-                     "package":  "com.pipigou.cn",
-                     "versionCode":  120,
-                     "versionName":  "8.81",
-                     "minSdk":  16,
-                     "size":  36031638,
-                     "sha256":  "D8C64E0D8DE2468EB5B34C31730FFA9C4B295FA1EA6F3A11AEE24B4B795B11E4",
-                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/pipigou_120.apk",
+                     "key":  "xchg",
+                     "name":  "小草红果",
+                     "package":  "com.xchgtv.tv",
+                     "versionCode":  162,
+                     "versionName":  "16.2",
+                     "minSdk":  19,
+                     "size":  5920866,
+                     "sha256":  "3C5E37C7E7BCD9AD8BD3A9068164873343C01AF68997DE6744298D0D8E1BABC9",
+                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/xchg_162.apk",
                      "replace_packages":  [
-
+                                              "com.pipigou.cn"
                                           ],
                      "uninstall_before_install":  false
                  },
