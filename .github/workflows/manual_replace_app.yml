@@ -1,0 +1,101 @@
+name: 手机一键换软件或应急发版
+
+on:
+  workflow_dispatch:
+    inputs:
+      slot_key:
+        description: '选择要更新或替换的桌面槽位'
+        type: choice
+        required: true
+        default: 'xchg'
+        options:
+          - xchg
+          - jumi
+          - hongguo
+          - nkzb
+      source_mode:
+        description: '软件来源（yecao_search=从小草口令搜 / direct_url=直接贴APK下载链接）'
+        type: choice
+        required: true
+        default: 'yecao_search'
+        options:
+          - yecao_search
+          - direct_url
+      query_or_url:
+        description: '填写软件名或包名（如 看客），或完整 APK 直链（https://...apk）'
+        type: string
+        required: true
+      yecao_code:
+        description: '小草助手口令（仅 yecao_search 模式生效，默认 11AA）'
+        type: string
+        required: false
+        default: '11AA'
+      display_name:
+        description: '自定义显示名称（可留空，换新软件时默认使用该软件原名）'
+        type: string
+        required: false
+        default: ''
+      uninstall_mode:
+        description: '是否先卸后装（auto=自动判断 / true=强制先卸后装 / false=直接覆盖）'
+        type: choice
+        required: true
+        default: 'auto'
+        options:
+          - auto
+          - true
+          - false
+      allow_higher_min_sdk:
+        description: '允许超过 Android 5.0 (minSdk>21) 的安装包（慎选，老电视会装不上）'
+        type: boolean
+        default: false
+      dry_run:
+        description: '仅试跑体检（不上传、不修改线上 apps.json）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloud-app-publish
+  cancel-in-progress: false
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 执行一键拉取体检与发版
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          YECAO_API_BASE: ${{ vars.YECAO_API_BASE }}
+          INPUT_SLOT_KEY: ${{ inputs.slot_key }}
+          INPUT_SOURCE_MODE: ${{ inputs.source_mode }}
+          INPUT_QUERY_OR_URL: ${{ inputs.query_or_url }}
+          INPUT_YECAO_CODE: ${{ inputs.yecao_code }}
+          INPUT_DISPLAY_NAME: ${{ inputs.display_name }}
+          INPUT_UNINSTALL_MODE: ${{ inputs.uninstall_mode }}
+          INPUT_ALLOW_HIGHER_MIN_SDK: ${{ inputs.allow_higher_min_sdk }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS=(
+            replace
+            --slot-key "$INPUT_SLOT_KEY"
+            --source-mode "$INPUT_SOURCE_MODE"
+            --query-or-url "$INPUT_QUERY_OR_URL"
+            --yecao-code "$INPUT_YECAO_CODE"
+            --display-name "$INPUT_DISPLAY_NAME"
+            --uninstall-mode "$INPUT_UNINSTALL_MODE"
+          )
+          if [ "$INPUT_ALLOW_HIGHER_MIN_SDK" = "true" ]; then
+            ARGS+=(--allow-higher-min-sdk)
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python3 scripts/sync_upstream.py "${ARGS[@]}"
