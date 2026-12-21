@@ -538,6 +538,7 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
     sources_doc = load_json(sources_path)
 
     release_tag = str(sources_doc.get("release_tag") or "v1")
+    base_url = str(sources_doc.get("base_url") or "http://yunan6688.de5.net").rstrip("/")
     max_min_sdk = int(sources_doc.get("max_min_sdk") or 21)
     yecao_api_base = os.environ.get("YECAO_API_BASE", "").strip() or str(
         sources_doc.get("yecao_api_base") or "https://yecao.app"
@@ -717,7 +718,9 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
                     "minSdk": new_min_sdk,
                     "size": dl_size,
                     "sha256": dl_sha256,
+                    "certSha256": new_cert,
                     "url": asset_url,
+                    "fallback_urls": [f"{base_url}/dl/{asset_name}"],
                     "replace_packages": new_replace_pkgs,
                     "uninstall_before_install": need_uninstall,
                 }
@@ -867,6 +870,7 @@ def mode_replace(
     sources_doc = load_json(sources_path)
 
     release_tag = str(sources_doc.get("release_tag") or "v1")
+    base_url = str(sources_doc.get("base_url") or "http://yunan6688.de5.net").rstrip("/")
     max_min_sdk = int(sources_doc.get("max_min_sdk") or 21)
     yecao_api_base = os.environ.get("YECAO_API_BASE", "").strip() or str(
         sources_doc.get("yecao_api_base") or "https://yecao.app"
@@ -983,7 +987,9 @@ def mode_replace(
             "minSdk": new_min_sdk,
             "size": dl_size,
             "sha256": dl_sha256,
+            "certSha256": new_cert,
             "url": asset_url,
+            "fallback_urls": [f"{base_url}/dl/{asset_name}"],
             "replace_packages": replace_pkgs,
             "uninstall_before_install": need_uninstall,
         }
