@@ -1,0 +1,44 @@
+name: 每天自动检查上游软件更新
+
+on:
+  schedule:
+    # 北京时间每天 04:00 (UTC 20:00) 和 16:00 (UTC 08:00) 自动巡检
+    - cron: '0 20 * * *'
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '仅试跑检查（不上传、不修改 apps.json）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: cloud-app-publish
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 运行上游巡检与选项 A 安全发版
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          YECAO_API_BASE: ${{ vars.YECAO_API_BASE }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            python3 scripts/sync_upstream.py auto --dry-run
+          else
+            python3 scripts/sync_upstream.py auto
+          fi
