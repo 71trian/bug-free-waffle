@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "release_tag": "v1",
+  "base_url": "http://yunan6688.de5.net",
+  "yecao_api_base": "https://yecao.app",
+  "yecao_secret": "udp-demo-secret",
+  "max_min_sdk": 21,
+  "apps": [
+    {
+      "key": "xchg",
+      "name": "小草红果",
+      "package": "com.xchgtv.tv",
+      "source_type": "yecao_code",
+      "yecao_code": "11AA",
+      "match_package": "com.xchgtv.tv",
+      "match_name": "小草红果",
+      "expected_cert_sha256": "90b044203f84ab488d89dbcb6f31ebda671be4d18ab81fb1680756b2a9cbce6d",
+      "auto_publish": true
+    },
+    {
+      "key": "jumi",
+      "name": "剧迷TV",
+      "package": "com.jumi.tv",
+      "source_type": "yecao_code",
+      "yecao_code": "11AA",
+      "match_package": "com.jumi.tv",
+      "match_name": "剧迷TV",
+      "expected_cert_sha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      "auto_publish": true
+    },
+    {
+      "key": "hongguo",
+      "name": "红果短剧",
+      "package": "rocks.aston.hongguotv.android5test",
+      "source_type": "hongguo_json",
+      "json_url": "https://raw.githubusercontent.com/aston314/hongguo-tv-releases/main/update-android5.json",
+      "expected_cert_sha256": "117dc57341c638a6f416ef256e0d9893bcdf7961acfc4c1b270b79bea8b6785f",
+      "auto_publish": true
+    },
+    {
+      "key": "nkzb",
+      "name": "耐看直播",
+      "package": "com.nkzb.tv",
+      "source_type": "yecao_code",
+      "yecao_code": "11AA",
+      "match_package": "com.nkzb.tv",
+      "match_name": "耐看直播",
+      "expected_cert_sha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      "auto_publish": true
+    }
+  ]
+}
