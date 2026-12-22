@@ -5,6 +5,14 @@
   "yecao_api_base": "https://yecao.app",
   "yecao_secret": "udp-demo-secret",
   "max_min_sdk": 21,
+  "security": {
+    "pcdn_hard_block": true,
+    "blocked_certs": [],
+    "blocked_packages": [
+      "com.nkzb.tv",
+      "com.jumi.tv"
+    ]
+  },
   "apps": [
     {
       "key": "xchg",
@@ -18,14 +26,14 @@
       "auto_publish": true
     },
     {
-      "key": "jumi",
-      "name": "剧迷TV",
-      "package": "com.jumi.tv",
+      "key": "pipigou",
+      "name": "皮皮狗4K",
+      "package": "com.pipigou.cn",
       "source_type": "yecao_code",
       "yecao_code": "11AA",
-      "match_package": "com.jumi.tv",
-      "match_name": "剧迷TV",
-      "expected_cert_sha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      "match_package": "com.pipigou.cn",
+      "match_name": "皮皮狗4K",
+      "expected_cert_sha256": "476d7a70dd2077f1ab5489815186d42d7dd78a947a6fccaa0f9f00600a7b7672",
       "auto_publish": true
     },
     {
@@ -38,14 +46,14 @@
       "auto_publish": true
     },
     {
-      "key": "nkzb",
-      "name": "耐看直播",
-      "package": "com.nkzb.tv",
+      "key": "xinghai",
+      "name": "星海直播",
+      "package": "com.xgtv.tvhd",
       "source_type": "yecao_code",
       "yecao_code": "11AA",
-      "match_package": "com.nkzb.tv",
-      "match_name": "耐看直播",
-      "expected_cert_sha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      "match_package": "com.xgtv.tvhd",
+      "match_name": "星海直播",
+      "expected_cert_sha256": "28afa96de62296ef3b7598b27d00b673920d3e0bf5fad9c95ad4ef8de5d8df99",
       "auto_publish": true
     }
   ]
