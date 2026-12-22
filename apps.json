@@ -1,21 +1,21 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-22T20:49:15+08:00",
+  "generated_at": "2026-12-22T23:39:31+08:00",
   "base_url": "http://yunan6688.de5.net",
   "apps": [
     {
       "key": "xchg",
       "name": "小草红果",
       "package": "com.xchgtv.tv",
-      "versionCode": 162,
-      "versionName": "16.2",
-      "minSdk": 19,
-      "size": 5920866,
-      "sha256": "3C5E37C7E7BCD9AD8BD3A9068164873343C01AF68997DE6744298D0D8E1BABC9",
+      "versionCode": 163,
+      "versionName": "16.3",
+      "minSdk": 16,
+      "size": 6363234,
+      "sha256": "BB3086244A4005E1051067A124C0A409E828D28924D48981161A931C1653F88E",
       "certSha256": "90b044203f84ab488d89dbcb6f31ebda671be4d18ab81fb1680756b2a9cbce6d",
-      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/xchg_162.apk",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/xchg_163.apk",
       "fallback_urls": [
-        "http://yunan6688.de5.net/dl/xchg_162.apk"
+        "http://yunan6688.de5.net/dl/xchg_163.apk"
       ],
       "replace_packages": [],
       "uninstall_before_install": false
