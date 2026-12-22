@@ -45,6 +45,126 @@ USER_AGENT = (
 BEIJING_TZ = datetime.timezone(datetime.timedelta(hours=8))
 REVIEW_BRANCH = "auto-review/pending-updates"
 
+# ------------------------------------------------------------------------------
+# 4-Layer PCDN / Background Miner Hard-Block Security Gate (Zero-Tolerance)
+# ------------------------------------------------------------------------------
+DEFAULT_BLOCKED_CERTS: set = set()
+
+# 公开 AOSP testkey (MT管理器/ApkTool 常见重签名测试证书，不做一刀切封禁，仅记录提示并依赖 L1包名+L2+L3+L4 严格验毒)
+PUBLIC_TESTKEY_CERTS = {
+    "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+}
+
+DEFAULT_BLOCKED_PACKAGES = {
+    "com.nkzb.tv",
+    "com.jumi.tv",
+}
+
+PCDN_ASSET_NAME_REGEXES = [
+    re.compile(r"(?:^|[/._-])(lotso|lotsod|liblotso)(?:$|[/._-])", re.IGNORECASE),
+    re.compile(r"(?:^|[/._-])(libtitan|libjari)(?:$|[/._-])", re.IGNORECASE),
+    re.compile(
+        r"(?:^|[/._-])(st_plugin_tunnel|st_plugin_dispatch|st_plugin_supervisord|"
+        r"st_plugin_syspress|ftracerd|bt_iotagent|btvdp)(?:$|[/._-])",
+        re.IGNORECASE,
+    ),
+    re.compile(r"miner\.plugin", re.IGNORECASE),
+    re.compile(
+        r"(?:^|[/._-])(libpcdn|pcdn_agent|pcdn_daemon|pcdn_sdk|xycdn|libxycdn|"
+        r"onething|libonething|niulink|libniulink|paicdn|libpaicdn|paiyun|"
+        r"fogcdn|bxycdn|libbxy|qiniu_upd|qiniuupd|libqiniuupd|libedge_node|"
+        r"edge_agent|shareplan)(?:$|[/._-])",
+        re.IGNORECASE,
+    ),
+]
+
+LEGIT_PACKER_SO_RE = re.compile(
+    r"^lib(jiagu|dexhelper|secexe|secpreload|stub|shell|tup|bangcle|ijiami|"
+    r"txshield|nesec|nshield|protect|vmp|virbox|kiwisec)[a-z0-9_\-]*\.so$",
+    re.IGNORECASE,
+)
+
+MAX_LEGIT_ASSET_ELF_BYTES = 3 * 1024 * 1024  # 3 MB
+
+PCDN_BINARY_MARKERS = (
+    b"--enableshareplan",
+    b"st.lotso.sdk",
+    b"st_plugin_dispatch",
+    b"st_plugin_tunnel",
+    b"st_plugin_supervisord",
+    b"bt_iotagent",
+    b"lotso_app_id",
+    b"com.qiniu.upd.agent",
+)
+
+PCDN_MANIFEST_PATTERNS = (
+    "st.lotso.sdk",
+    "lotsostartupreceiver",
+    "lotsostartupprovider",
+    "lotso_app_id",
+    "lotso_device_sn",
+    "com.shenma.tvlauncher.application.titanservice",
+    ".titanservice",
+    "com.shenma.tvlauncher.view.jariservice",
+    ".jariservice",
+    "com.qiniu.upd.agent",
+    "com.onething.pcdn",
+    "com.onething.xycdn",
+    "com.xycdn.",
+    "com.niulink.",
+    "com.qiniu.niulink",
+    "com.paicdn.",
+    "com.paiyun.pcdn",
+    "com.bxy.pcdn",
+    "com.fogcdn.",
+    "pcdnservice",
+    "pcdndaemon",
+    "pcdnreceiver",
+    "shareplanservice",
+    "miningservice",
+    "minerservice",
+)
+
+PCDN_DEX_MARKERS = (
+    b"st/lotso/sdk/",
+    b"st.lotso.sdk",
+    b"lotso_app_id",
+    b"lotso_device_sn",
+    b"enableshareplan",
+    b"st_plugin_dispatch",
+    b"st_plugin_tunnel",
+    b"st_plugin_supervisord",
+    b"st_plugin_syspress",
+    b"bt_iotagent",
+    b"miner.plugin",
+    b"ftracerd",
+    b"com/qiniu/upd/agent/",
+    b"com.qiniu.upd.agent",
+    b"com/shenma/tvlauncher/application/titanservice",
+    b"com.shenma.tvlauncher.application.titanservice",
+    b"com/shenma/tvlauncher/view/jariservice",
+    b"com.shenma.tvlauncher.view.jariservice",
+    b"com/onething/pcdn",
+    b"com/onething/xycdn",
+    b"com/xycdn/",
+    b"com.xycdn.",
+    b"com/niulink/",
+    b"com/qiniu/niulink",
+    b"com.niulink.",
+    b"com/paicdn/",
+    b"com/paiyun/pcdn",
+    b"com/bxy/pcdn",
+    b"com/fogcdn/",
+    b"pcdnmanager",
+    b"pcdnservice",
+    b"pcdnsdk",
+    b"pcdndaemon",
+    b"pcdnagent",
+    b"startpcdn",
+    b"initpcdn",
+    b"pcdn_start",
+)
+
 
 def now_beijing_iso() -> str:
     return datetime.datetime.now(BEIJING_TZ).isoformat(timespec="seconds")
@@ -148,6 +268,189 @@ def find_android_tool(tool_name: str) -> Optional[str]:
         return None
     candidates.sort(reverse=True)
     return candidates[0]
+
+
+def extract_axml_strings(apk_path: Path) -> List[str]:
+    """Extract all strings from binary AndroidManifest.xml string pool (pure Python)."""
+    with zipfile.ZipFile(apk_path, "r") as zf:
+        b = zf.read("AndroidManifest.xml")
+
+    if len(b) < 36:
+        return []
+
+    sp_off = 8
+    str_count = struct.unpack_from("<i", b, sp_off + 8)[0]
+    flags = struct.unpack_from("<i", b, sp_off + 16)[0]
+    strings_start = sp_off + struct.unpack_from("<i", b, sp_off + 20)[0]
+    is_utf8 = (flags & 0x100) != 0
+
+    strings: List[str] = []
+    for i in range(max(0, str_count)):
+        idx_pos = sp_off + 28 + i * 4
+        if idx_pos + 4 > len(b):
+            break
+        off = strings_start + struct.unpack_from("<i", b, idx_pos)[0]
+        if off < 0 or off >= len(b):
+            strings.append("")
+            continue
+        if is_utf8:
+            off += 2 if (b[off] & 0x80) else 1
+            if off >= len(b):
+                strings.append("")
+                continue
+            blen = b[off]
+            if blen & 0x80:
+                if off + 1 >= len(b):
+                    strings.append("")
+                    continue
+                blen = ((blen & 0x7F) << 8) | b[off + 1]
+                off += 2
+            else:
+                off += 1
+            strings.append(b[off : off + blen].decode("utf-8", errors="replace"))
+        else:
+            if off + 2 > len(b):
+                strings.append("")
+                continue
+            clen = struct.unpack_from("<H", b, off)[0]
+            if clen & 0x8000:
+                if off + 4 > len(b):
+                    strings.append("")
+                    continue
+                clen = ((clen & 0x7FFF) << 16) | struct.unpack_from("<H", b, off + 2)[0]
+                off += 4
+            else:
+                off += 2
+            strings.append(b[off : off + clen * 2].decode("utf-16-le", errors="replace"))
+    return strings
+
+
+def audit_apk_pcdn_security(
+    apk_path: Path,
+    meta: Dict[str, Any],
+    security_cfg: Optional[Dict[str, Any]] = None,
+) -> List[str]:
+    """
+    4-Layer PCDN / Background Miner Hard-Block Gate.
+    Returns a list of violation descriptions (empty list means CLEAN / PASS).
+      L1: Blocked signing certificate SHA-256 & blocked package names.
+      L2: ZIP assets / res/raw / native libs PCDN filenames, .ipk plugins & disguised ELF binaries.
+      L3: AndroidManifest.xml PCDN/keepalive components & meta-data strings.
+      L4: DEX bytecode high-confidence PCDN SDK / miner class & CLI signatures.
+    """
+    hits: List[str] = []
+    cfg = security_cfg or {}
+
+    blocked_certs = set(DEFAULT_BLOCKED_CERTS)
+    for c in cfg.get("blocked_certs") or []:
+        cs = str(c).strip().replace(":", "").lower()
+        if cs:
+            blocked_certs.add(cs)
+
+    blocked_pkgs = set(DEFAULT_BLOCKED_PACKAGES)
+    for p in cfg.get("blocked_packages") or []:
+        ps = str(p).strip()
+        if ps:
+            blocked_pkgs.add(ps)
+
+    # --- Layer 1: Blacklisted Cert / Package ---
+    pkg = str(meta.get("package") or "").strip()
+    cert = str(meta.get("cert_sha256") or "").strip().lower()
+    if cert and cert in blocked_certs:
+        hits.append(f"[L1 证书黑名单] 签名证书命中已实锤 PCDN 黑产证书 (`{cert[:16]}...`)")
+    elif cert and cert in PUBLIC_TESTKEY_CERTS:
+        log(f"INFO [L1]: {apk_path.name} uses public AOSP testkey ({cert[:12]}...); relying on L1 pkg + L2/L3/L4 deep scan.")
+    if pkg and pkg in blocked_pkgs:
+        hits.append(f"[L1 包名黑名单] 包名 `{pkg}` 在 PCDN 永久封禁名单内")
+
+    # --- Layer 2 & Layer 4: ZIP Assets / Disguised ELF / DEX Signatures ---
+    dex_hits_seen: set = set()
+    with zipfile.ZipFile(apk_path, "r") as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            fname = info.filename
+            name_l = fname.lower()
+            base_l = os.path.basename(name_l)
+
+            in_assets_or_raw = name_l.startswith("assets/") or name_l.startswith("res/raw/")
+            in_lib = name_l.startswith("lib/")
+
+            # L2a: High-risk filename scan across assets/, res/raw/, lib/
+            if in_assets_or_raw or in_lib:
+                for rx in PCDN_ASSET_NAME_REGEXES:
+                    if rx.search(name_l):
+                        hits.append(f"[L2 高危资产/原生库] 命中 PCDN/挖矿文件 `{fname}` ({info.file_size} B)")
+                        break
+
+            # L2b: Disguised / embedded ELF & .ipk plugin scan inside assets/ or res/raw/
+            if in_assets_or_raw:
+                if name_l.endswith(".ipk"):
+                    hits.append(f"[L2 可疑插件包] assets/res/raw 携带 .ipk 插件 `{fname}` ({info.file_size} B)")
+                try:
+                    with zf.open(info, "r") as ef:
+                        head = ef.read(20)
+                        if head[:4] == b"\x7fELF":
+                            is_legit_packer = bool(LEGIT_PACKER_SO_RE.match(base_l)) and (
+                                info.file_size < MAX_LEGIT_ASSET_ELF_BYTES
+                            )
+                            is_elf_exec = False
+                            if len(head) >= 18:
+                                endian = "<" if head[5] != 2 else ">"
+                                e_type = struct.unpack_from(f"{endian}H", head, 16)[0]
+                                is_elf_exec = e_type == 2  # ET_EXEC standalone executable
+                            if not base_l.endswith(".so"):
+                                hits.append(
+                                    f"[L2 伪装ELF] assets/res/raw 携带非 .so 隐藏 ELF 可执行文件 `{fname}` ({info.file_size} B)"
+                                )
+                            elif is_elf_exec:
+                                hits.append(
+                                    f"[L2 伪装ELF] assets/res/raw 携带伪装为 .so 的独立可执行 ELF (ET_EXEC) `{fname}` ({info.file_size} B)"
+                                )
+                            elif not is_legit_packer and info.file_size >= MAX_LEGIT_ASSET_ELF_BYTES:
+                                hits.append(
+                                    f"[L2 超大隐藏ELF] assets/res/raw 携带超大 ELF 二进制 `{fname}` ({info.file_size} B)"
+                                )
+                            sample = (head + ef.read(8 * 1024 * 1024)).lower()
+                            for bm in PCDN_BINARY_MARKERS:
+                                if bm in sample:
+                                    hits.append(
+                                        f"[L2 ELF载荷特征] `{fname}` 内含高危 PCDN 特征 `{bm.decode('ascii', 'ignore')}`"
+                                    )
+                                    break
+                except Exception as exc:
+                    log(f"WARNING: Failed to inspect asset {fname}: {exc}")
+
+            # L4: DEX bytecode PCDN SDK signature scan
+            if re.match(r"^classes\d*\.dex$", name_l):
+                try:
+                    dex_lower = zf.read(fname).lower()
+                    for dm in PCDN_DEX_MARKERS:
+                        if dm in dex_lower and dm not in dex_hits_seen:
+                            dex_hits_seen.add(dm)
+                            hits.append(
+                                f"[L4 DEX字节码] `{fname}` 命中高危 PCDN SDK 特征 `{dm.decode('ascii', 'ignore')}`"
+                            )
+                except Exception as exc:
+                    log(f"WARNING: Failed to inspect dex {fname}: {exc}")
+
+    # --- Layer 3: AndroidManifest.xml Component & Meta-Data Scan ---
+    try:
+        manifest_strings = extract_axml_strings(apk_path)
+        manifest_hits_seen: set = set()
+        for raw_s in manifest_strings:
+            if not raw_s:
+                continue
+            s_low = raw_s.lower()
+            for pat in PCDN_MANIFEST_PATTERNS:
+                if pat in s_low and pat not in manifest_hits_seen:
+                    manifest_hits_seen.add(pat)
+                    hits.append(f"[L3 Manifest组件/元数据] 命中高危 PCDN/保活声明 `{raw_s}`")
+                    break
+    except Exception as exc:
+        log(f"WARNING: Manifest string audit warning for {apk_path}: {exc}")
+
+    return hits
 
 
 def parse_axml_fallback(apk_path: Path) -> Dict[str, Any]:
@@ -552,8 +855,10 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
     auto_published: List[Dict[str, Any]] = []
     review_items: List[Dict[str, Any]] = []
     rejected_items: List[Dict[str, Any]] = []
+    pcdn_blocked_items: List[Dict[str, Any]] = []
     errors: List[str] = []
     uptodate: List[str] = []
+    security_cfg = sources_doc.get("security") or {}
 
     # Prepare cloned structures for optional review PR
     proposed_apps_for_pr: Dict[str, Dict[str, Any]] = {}
@@ -672,7 +977,27 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
                     f"minSdk={new_min_sdk} size={dl_size} cert={new_cert[:12]}"
                 )
 
-                # Hard gate: Android 5 compatibility
+                # Hard gate 0: 4-Layer PCDN / Background Miner Security Audit (Zero-Tolerance)
+                pcdn_hits = audit_apk_pcdn_security(apk_file, meta, security_cfg=security_cfg)
+                if pcdn_hits:
+                    detail = "；".join(pcdn_hits[:6])
+                    log(f"SECURITY HARD-BLOCK [{key}]: {detail}")
+                    pcdn_blocked_items.append(
+                        {
+                            "key": key,
+                            "name": cur["name"],
+                            "pkg": new_pkg,
+                            "vn": new_vn,
+                            "vc": new_vc,
+                            "hits": pcdn_hits,
+                        }
+                    )
+                    rejected_items.append(
+                        f"🚨 **[PCDN/挖矿硬拦截]** {cur['name']} (`{key}`, `{new_pkg}` `{new_vn}`/vc={new_vc}): {detail}"
+                    )
+                    continue
+
+                # Hard gate 1: Android 5 compatibility
                 if new_min_sdk > max_min_sdk:
                     rejected_items.append(
                         f"{cur['name']} (`{key}`): 新版 `{new_vn}` minSdk={new_min_sdk} > {max_min_sdk}（老电视 Android 5 装不上），已硬拦截"
@@ -816,7 +1141,7 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
         md_lines.append("")
 
     if rejected_items:
-        md_lines.append("### 🛑 已硬拦截（未发布，保护老电视）")
+        md_lines.append("### 🛑 已硬拦截（未发布，保护客户电视与家宽安全）")
         for r in rejected_items:
             md_lines.append(f"- {r}")
         md_lines.append("")
@@ -839,7 +1164,10 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
 
     # Only push WeChat notification when something actually happened (no daily spam!)
     if (auto_published or review_items or rejected_items or errors) and not dry_run:
-        if errors or rejected_items:
+        if pcdn_blocked_items:
+            names = "、".join(it["name"] for it in pcdn_blocked_items)
+            title = f"🚨 硬拦截到 PCDN/挖矿毒包：{names}"
+        elif errors or rejected_items:
             title = "⚠️ 电视云端更新巡检有异常/拦截"
         elif review_items:
             title = "⚠️ 发现需确认的电视软件更新"
@@ -935,6 +1263,33 @@ def mode_replace(
         new_vn = str(meta["versionName"] or "1.0")
         new_min_sdk = int(meta["minSdk"])
         new_cert = str(meta.get("cert_sha256") or "").lower()
+
+        # Hard gate 0: 4-Layer PCDN / Background Miner Security Audit (Zero-Tolerance, non-bypassable)
+        security_cfg = sources_doc.get("security") or {}
+        pcdn_hits = audit_apk_pcdn_security(apk_file, meta, security_cfg=security_cfg)
+        if pcdn_hits:
+            hit_lines = "\n".join(f"- {h}" for h in pcdn_hits)
+            block_md = "\n".join(
+                [
+                    "## 🚨 4 层 PCDN/挖矿硬拦截触发（严禁发布）",
+                    "",
+                    f"- **槽位**：`{slot_key}`",
+                    f"- **待发布包**：`{new_pkg}` (`{new_vn}` / vc={new_vc}, minSdk={new_min_sdk})",
+                    f"- **签名证书**：`{new_cert or '未知'}`",
+                    "",
+                    "### 命中证据",
+                    hit_lines,
+                    "",
+                    "> 已彻底中止上传与修改 `apps.json`，请更换 0-PCDN 干净替代包后重试。",
+                ]
+            )
+            append_step_summary(block_md)
+            print(block_md, flush=True)
+            if not dry_run:
+                send_pushplus(f"🚨 手机换包触发 PCDN 硬拦截：{new_pkg}", block_md)
+            raise RuntimeError(
+                f"4 层 PCDN/挖矿硬拦截生效，已拒绝发布 `{new_pkg}` ({new_vn}/vc={new_vc})：\n{hit_lines}"
+            )
 
         if new_min_sdk > max_min_sdk and not allow_higher_min_sdk:
             raise RuntimeError(
@@ -1046,6 +1401,36 @@ def mode_replace(
     return 0
 
 
+def mode_audit(repo_root: Path, apk_paths: List[str]) -> int:
+    sources_path = repo_root / "upstream_sources.json"
+    security_cfg: Dict[str, Any] = {}
+    if sources_path.exists():
+        try:
+            security_cfg = load_json(sources_path).get("security") or {}
+        except Exception:
+            security_cfg = {}
+
+    any_blocked = False
+    for raw_p in apk_paths:
+        p = Path(raw_p)
+        meta = inspect_apk(p)
+        hits = audit_apk_pcdn_security(p, meta, security_cfg=security_cfg)
+        if hits:
+            any_blocked = True
+            print(
+                f"[BLOCKED] {p.name} | pkg={meta['package']} | vn={meta['versionName']} (vc={meta['versionCode']}) "
+                f"| minSdk={meta['minSdk']} | cert={meta.get('cert_sha256', '')[:16]}"
+            )
+            for h in hits:
+                print(f"    - {h}")
+        else:
+            print(
+                f"[CLEAN]   {p.name} | pkg={meta['package']} | vn={meta['versionName']} (vc={meta['versionCode']}) "
+                f"| minSdk={meta['minSdk']} | cert={meta.get('cert_sha256', '')[:16]}"
+            )
+    return 2 if any_blocked else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="SoraTV Cloud App Auto-Sync")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -1063,11 +1448,16 @@ def main() -> int:
     p_rep.add_argument("--allow-higher-min-sdk", action="store_true")
     p_rep.add_argument("--dry-run", action="store_true")
 
+    p_audit = sub.add_parser("audit", help="Run 4-layer PCDN/miner security audit on local APK files")
+    p_audit.add_argument("apks", nargs="+")
+
     args = parser.parse_args()
     repo_root = Path.cwd()
 
     if args.cmd == "auto":
         return mode_auto(repo_root, dry_run=args.dry_run)
+    if args.cmd == "audit":
+        return mode_audit(repo_root, args.apks)
     if args.cmd == "replace":
         return mode_replace(
             repo_root=repo_root,
