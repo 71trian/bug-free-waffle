@@ -736,6 +736,134 @@ def upload_release_asset(release_tag: str, local_apk: Path, asset_name: str, dry
     return download_url
 
 
+def extract_asset_names_from_apps_doc(apps_doc: Dict[str, Any]) -> set:
+    names: set = set()
+    for app in apps_doc.get("apps") or []:
+        urls = [app.get("url")] + list(app.get("fallback_urls") or [])
+        for raw_u in urls:
+            u = str(raw_u or "").strip()
+            if not u:
+                continue
+            path = urllib.parse.urlparse(u).path
+            base = os.path.basename(path)
+            if base:
+                names.add(base)
+    return names
+
+
+def collect_open_review_pr_assets() -> set:
+    """Protect candidate APKs referenced by any currently open review PR."""
+    names: set = set()
+    pr_chk = run_cmd(
+        ["gh", "pr", "list", "--head", REVIEW_BRANCH, "--state", "open", "--json", "number"],
+        check=False,
+    )
+    has_open_pr = False
+    if pr_chk.returncode == 0:
+        try:
+            prs = json.loads(pr_chk.stdout or "[]")
+            has_open_pr = bool(prs)
+        except Exception:
+            has_open_pr = True  # Fail-safe: protect review branch assets if parse fails
+    else:
+        has_open_pr = True  # Fail-safe: protect review branch assets if gh query fails
+
+    if not has_open_pr:
+        return names
+
+    show = run_cmd(["git", "show", f"origin/{REVIEW_BRANCH}:apps.json"], check=False)
+    if show.returncode == 0 and show.stdout.strip():
+        try:
+            doc = json.loads(show.stdout)
+            names.update(extract_asset_names_from_apps_doc(doc))
+        except Exception as exc:
+            log(f"WARNING: Failed to parse origin/{REVIEW_BRANCH}:apps.json: {exc}")
+    return names
+
+
+def _parse_iso_utc(raw: str) -> Optional[datetime.datetime]:
+    s = str(raw or "").strip()
+    if not s:
+        return None
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        return dt.astimezone(datetime.timezone.utc)
+    except Exception:
+        return None
+
+
+def prune_stale_release_assets(
+    release_tag: str,
+    live_apps_doc: Dict[str, Any],
+    extra_keep_names: Optional[set] = None,
+    min_age_hours: float = 2.0,
+    dry_run: bool = False,
+) -> Tuple[List[str], List[str]]:
+    """
+    Safely delete stale .apk assets from GitHub Release that are no longer referenced
+    by live apps.json, open review PRs, or just-superseded apps in the current run.
+    Returns (deleted_items, grace_kept_items). Best-effort; never raises.
+    """
+    deleted: List[str] = []
+    grace_kept: List[str] = []
+    try:
+        live_names = extract_asset_names_from_apps_doc(live_apps_doc)
+        if not live_names:
+            log("WARNING: live apps.json references 0 assets; refusing to prune Release assets.")
+            return deleted, grace_kept
+
+        keep_names = set(live_names)
+        if extra_keep_names:
+            keep_names.update(extra_keep_names)
+        keep_names.update(collect_open_review_pr_assets())
+
+        view = run_cmd(["gh", "release", "view", release_tag, "--json", "assets"], check=False)
+        if view.returncode != 0 or not view.stdout.strip():
+            log(f"WARNING: Unable to list Release {release_tag} assets; skipping prune.")
+            return deleted, grace_kept
+
+        assets = (json.loads(view.stdout) or {}).get("assets") or []
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+
+        for asset in assets:
+            name = str(asset.get("name") or "").strip()
+            if not name or not name.lower().endswith(".apk"):
+                continue
+            if name in keep_names:
+                continue
+
+            size_bytes = int(asset.get("size") or 0)
+            size_mb = size_bytes / (1024 * 1024)
+            ts = _parse_iso_utc(asset.get("updatedAt") or asset.get("createdAt") or "")
+            if ts is None:
+                grace_kept.append(f"`{name}`（时间未知，保守跳过）")
+                continue
+
+            age_hours = (now_utc - ts).total_seconds() / 3600.0
+            if age_hours < min_age_hours:
+                grace_kept.append(f"`{name}`（上传仅 {age_hours:.1f} 小时 < {min_age_hours:.0f}h 保护期）")
+                continue
+
+            if dry_run:
+                log(f"[DRY-RUN] Would delete stale Release asset: {name} ({size_mb:.1f} MB, age={age_hours:.1f}h)")
+                deleted.append(f"`{name}` ({size_mb:.1f} MB, 预演未删)")
+                continue
+
+            rm = run_cmd(["gh", "release", "delete-asset", release_tag, name, "--yes"], check=False)
+            if rm.returncode == 0:
+                log(f"Deleted stale Release asset: {name} ({size_mb:.1f} MB, age={age_hours:.1f}h)")
+                deleted.append(f"`{name}` ({size_mb:.1f} MB)")
+            else:
+                log(f"WARNING: Failed to delete stale Release asset {name}: {(rm.stderr or '').strip()}")
+    except Exception as exc:
+        log(f"WARNING: Release asset prune encountered error (non-fatal): {exc}")
+    return deleted, grace_kept
+
+
 def git_config_bot() -> None:
     run_cmd(["git", "config", "user.name", "github-actions[bot]"])
     run_cmd(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
@@ -850,6 +978,7 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
 
     live_apps_by_key: Dict[str, Dict[str, Any]] = {a["key"]: a for a in apps_doc.get("apps", [])}
     live_urls = {str(a.get("url") or "") for a in apps_doc.get("apps", [])}
+    pre_run_asset_names = extract_asset_names_from_apps_doc(apps_doc)
 
     yecao_cache: Dict[str, List[Dict[str, Any]]] = {}
     auto_published: List[Dict[str, Any]] = []
@@ -1120,6 +1249,23 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
         ]
         pr_url = open_or_update_review_pr(repo_root, pr_apps_doc, pr_sources_doc, review_items)
 
+    # 2b) Auto-prune stale Release assets (keep live apps, open review PRs & just-superseded grace apps)
+    pruned_assets: List[str] = []
+    prune_grace_kept: List[str] = []
+    if sources_doc.get("auto_prune_old_assets", True):
+        current_live_doc = load_json(apps_path)
+        extra_keep = set(pre_run_asset_names)
+        for cand_entry in proposed_apps_for_pr.values():
+            extra_keep.update(extract_asset_names_from_apps_doc({"apps": [cand_entry]}))
+        prune_min_age = float(sources_doc.get("prune_min_age_hours", 2.0))
+        pruned_assets, prune_grace_kept = prune_stale_release_assets(
+            release_tag=release_tag,
+            live_apps_doc=current_live_doc,
+            extra_keep_names=extra_keep,
+            min_age_hours=prune_min_age,
+            dry_run=dry_run,
+        )
+
     # 3) Build human-readable report
     md_lines = [f"## 📺 云端软件自动巡检报告（{now_beijing_iso()}）{' [预演模式]' if dry_run else ''}", ""]
     if auto_published:
@@ -1156,6 +1302,18 @@ def mode_auto(repo_root: Path, dry_run: bool) -> int:
         md_lines.append("### ℹ️ 已是最新（无需操作）")
         for u in uptodate:
             md_lines.append(f"- {u}")
+        md_lines.append("")
+
+    if pruned_assets:
+        md_lines.append("### 🧹 已自动清理过期旧附件")
+        for p in pruned_assets:
+            md_lines.append(f"- {p}")
+        md_lines.append("")
+
+    if prune_grace_kept:
+        md_lines.append("### ⏳ 暂留保护期内的旧附件（下轮自动清理）")
+        for g in prune_grace_kept:
+            md_lines.append(f"- {g}")
         md_lines.append("")
 
     report_md = "\n".join(md_lines)
@@ -1207,6 +1365,7 @@ def mode_replace(
 
     apps_list = apps_doc.get("apps", [])
     sources_list = sources_doc.get("apps", [])
+    pre_run_asset_names = extract_asset_names_from_apps_doc(apps_doc)
     cur = next((a for a in apps_list if a["key"] == slot_key), None)
     cur_src = next((s for s in sources_list if s["key"] == slot_key), None)
     if not cur or not cur_src:
@@ -1380,19 +1539,32 @@ def mode_replace(
                 f"manual: {action_word} {slot_key} -> {final_name} {new_vn} (vc={new_vc})",
             )
 
-        md = "\n".join(
-            [
-                f"## 📱 手机一键发版完成{' [预演模式]' if dry_run else ''}",
-                "",
-                f"- **槽位**：`{slot_key}`",
-                f"- **变更**：`{old_name}` (`{old_pkg}` {old_vn}/vc={old_vc}) → **`{final_name}` (`{new_pkg}` {new_vn}/vc={new_vc})**",
-                f"- **兼容底线**：`minSdk={new_min_sdk}`",
-                f"- **跨包顶替名单 (`replace_packages`)**：`{', '.join(replace_pkgs) or '无'}`",
-                f"- **先卸后装 (`uninstall_before_install`)**：`{'是' if need_uninstall else '否'}`",
-                f"- **下载地址**：`{asset_url}`",
-                "- **生效时间**：约 60 秒后 `http://yunan6688.de5.net/apps.json` 全网同步生效。",
-            ]
-        )
+        pruned_assets: List[str] = []
+        if sources_doc.get("auto_prune_old_assets", True):
+            current_live_doc = load_json(apps_path)
+            prune_min_age = float(sources_doc.get("prune_min_age_hours", 2.0))
+            pruned_assets, _ = prune_stale_release_assets(
+                release_tag=release_tag,
+                live_apps_doc=current_live_doc,
+                extra_keep_names=set(pre_run_asset_names),
+                min_age_hours=prune_min_age,
+                dry_run=dry_run,
+            )
+
+        md_parts = [
+            f"## 📱 手机一键发版完成{' [预演模式]' if dry_run else ''}",
+            "",
+            f"- **槽位**：`{slot_key}`",
+            f"- **变更**：`{old_name}` (`{old_pkg}` {old_vn}/vc={old_vc}) → **`{final_name}` (`{new_pkg}` {new_vn}/vc={new_vc})**",
+            f"- **兼容底线**：`minSdk={new_min_sdk}`",
+            f"- **跨包顶替名单 (`replace_packages`)**：`{', '.join(replace_pkgs) or '无'}`",
+            f"- **先卸后装 (`uninstall_before_install`)**：`{'是' if need_uninstall else '否'}`",
+            f"- **下载地址**：`{asset_url}`",
+            "- **生效时间**：约 60 秒后 `http://yunan6688.de5.net/apps.json` 全网同步生效。",
+        ]
+        if pruned_assets:
+            md_parts.append(f"- **已顺带清理过期旧附件**：{', '.join(pruned_assets)}")
+        md = "\n".join(md_parts)
         append_step_summary(md)
         print(md, flush=True)
         if not dry_run:
