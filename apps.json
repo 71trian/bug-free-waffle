@@ -1,83 +1,79 @@
 {
-    "schema":  1,
-    "generated_at":  "2026-12-22T20:17:19+08:00",
-    "base_url":  "http://yunan6688.de5.net",
-    "apps":  [
-                 {
-                     "key":  "xchg",
-                     "name":  "小草红果",
-                     "package":  "com.xchgtv.tv",
-                     "versionCode":  162,
-                     "versionName":  "16.2",
-                     "minSdk":  19,
-                     "size":  5920866,
-                     "sha256":  "3C5E37C7E7BCD9AD8BD3A9068164873343C01AF68997DE6744298D0D8E1BABC9",
-                     "certSha256":  "90b044203f84ab488d89dbcb6f31ebda671be4d18ab81fb1680756b2a9cbce6d",
-                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/xchg_162.apk",
-                     "fallback_urls":  [
-                                           "http://yunan6688.de5.net/dl/xchg_162.apk"
-                                       ],
-                     "replace_packages":  [
-
-                                          ],
-                     "uninstall_before_install":  false
-                 },
-                 {
-                     "key":  "pipigou",
-                     "name":  "皮皮狗4K",
-                     "package":  "com.pipigou.cn",
-                     "versionCode":  120,
-                     "versionName":  "8.81",
-                     "minSdk":  16,
-                     "size":  36031638,
-                     "sha256":  "D8C64E0D8DE2468EB5B34C31730FFA9C4B295FA1EA6F3A11AEE24B4B795B11E4",
-                     "certSha256":  "476d7a70dd2077f1ab5489815186d42d7dd78a947a6fccaa0f9f00600a7b7672",
-                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/pipigou_120.apk",
-                     "fallback_urls":  [
-                                           "http://yunan6688.de5.net/dl/pipigou_120.apk"
-                                       ],
-                     "replace_packages":  [
-                                              "com.jumi.tv"
-                                          ],
-                     "uninstall_before_install":  false
-                 },
-                 {
-                     "key":  "hongguo",
-                     "name":  "红果短剧",
-                     "package":  "rocks.aston.hongguotv.android5test",
-                     "versionCode":  192,
-                     "versionName":  "0.2.193",
-                     "minSdk":  21,
-                     "size":  31366209,
-                     "sha256":  "623F67A41677492CA7088F06C13072B39FC41A0EE637E44965AF3BEE43056B09",
-                     "certSha256":  "117dc57341c638a6f416ef256e0d9893bcdf7961acfc4c1b270b79bea8b6785f",
-                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/hongguo_192.apk",
-                     "fallback_urls":  [
-                                           "http://yunan6688.de5.net/dl/hongguo_192.apk"
-                                       ],
-                     "replace_packages":  [
-
-                                          ],
-                     "uninstall_before_install":  false
-                 },
-                 {
-                     "key":  "xinghai",
-                     "name":  "星海直播",
-                     "package":  "com.xgtv.tvhd",
-                     "versionCode":  601,
-                     "versionName":  "6.0.1",
-                     "minSdk":  17,
-                     "size":  22798616,
-                     "sha256":  "E5935599A3C7C6986EFEA13FE18E0E275FC03266415B682D961E0BD57487D12E",
-                     "certSha256":  "28afa96de62296ef3b7598b27d00b673920d3e0bf5fad9c95ad4ef8de5d8df99",
-                     "url":  "https://github.com/71trian/bug-free-waffle/releases/download/v1/xinghai_601.apk",
-                     "fallback_urls":  [
-                                           "http://yunan6688.de5.net/dl/xinghai_601.apk"
-                                       ],
-                     "replace_packages":  [
-                                              "com.nkzb.tv"
-                                          ],
-                     "uninstall_before_install":  false
-                 }
-             ]
+  "schema": 1,
+  "generated_at": "2026-12-22T20:49:15+08:00",
+  "base_url": "http://yunan6688.de5.net",
+  "apps": [
+    {
+      "key": "xchg",
+      "name": "小草红果",
+      "package": "com.xchgtv.tv",
+      "versionCode": 162,
+      "versionName": "16.2",
+      "minSdk": 19,
+      "size": 5920866,
+      "sha256": "3C5E37C7E7BCD9AD8BD3A9068164873343C01AF68997DE6744298D0D8E1BABC9",
+      "certSha256": "90b044203f84ab488d89dbcb6f31ebda671be4d18ab81fb1680756b2a9cbce6d",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/xchg_162.apk",
+      "fallback_urls": [
+        "http://yunan6688.de5.net/dl/xchg_162.apk"
+      ],
+      "replace_packages": [],
+      "uninstall_before_install": false
+    },
+    {
+      "key": "pipigou",
+      "name": "皮皮狗4K",
+      "package": "com.pipigou.cn",
+      "versionCode": 120,
+      "versionName": "8.81",
+      "minSdk": 16,
+      "size": 36031638,
+      "sha256": "D8C64E0D8DE2468EB5B34C31730FFA9C4B295FA1EA6F3A11AEE24B4B795B11E4",
+      "certSha256": "476d7a70dd2077f1ab5489815186d42d7dd78a947a6fccaa0f9f00600a7b7672",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/pipigou_120.apk",
+      "fallback_urls": [
+        "http://yunan6688.de5.net/dl/pipigou_120.apk"
+      ],
+      "replace_packages": [
+        "com.jumi.tv"
+      ],
+      "uninstall_before_install": false
+    },
+    {
+      "key": "hongguo",
+      "name": "红果短剧",
+      "package": "rocks.aston.hongguotv.android5test",
+      "versionCode": 193,
+      "versionName": "0.2.194",
+      "minSdk": 16,
+      "size": 31432886,
+      "sha256": "2E23228465FED990109D4AEC667FFA773F45AE229DCADC77E4A8A27668B55298",
+      "certSha256": "117dc57341c638a6f416ef256e0d9893bcdf7961acfc4c1b270b79bea8b6785f",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/hongguo_193.apk",
+      "fallback_urls": [
+        "http://yunan6688.de5.net/dl/hongguo_193.apk"
+      ],
+      "replace_packages": [],
+      "uninstall_before_install": false
+    },
+    {
+      "key": "xinghai",
+      "name": "星海直播",
+      "package": "com.xgtv.tvhd",
+      "versionCode": 601,
+      "versionName": "6.0.1",
+      "minSdk": 17,
+      "size": 22798616,
+      "sha256": "E5935599A3C7C6986EFEA13FE18E0E275FC03266415B682D961E0BD57487D12E",
+      "certSha256": "28afa96de62296ef3b7598b27d00b673920d3e0bf5fad9c95ad4ef8de5d8df99",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/xinghai_601.apk",
+      "fallback_urls": [
+        "http://yunan6688.de5.net/dl/xinghai_601.apk"
+      ],
+      "replace_packages": [
+        "com.nkzb.tv"
+      ],
+      "uninstall_before_install": false
+    }
+  ]
 }
