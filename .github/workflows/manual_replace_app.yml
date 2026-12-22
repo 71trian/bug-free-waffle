@@ -10,9 +10,9 @@ on:
         default: 'xchg'
         options:
           - xchg
-          - jumi
+          - pipigou
           - hongguo
-          - nkzb
+          - xinghai
       source_mode:
         description: '软件来源（yecao_search=从小草口令搜 / direct_url=直接贴APK下载链接）'
         type: choice
