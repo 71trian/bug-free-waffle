@@ -46,14 +46,14 @@
       "auto_publish": true
     },
     {
-      "key": "xinghai",
-      "name": "星海直播",
-      "package": "com.xgtv.tvhd",
+      "key": "qianxun",
+      "name": "千寻",
+      "package": "com.tv.qx",
       "source_type": "yecao_code",
       "yecao_code": "11AA",
-      "match_package": "com.xgtv.tvhd",
-      "match_name": "星海直播",
-      "expected_cert_sha256": "28afa96de62296ef3b7598b27d00b673920d3e0bf5fad9c95ad4ef8de5d8df99",
+      "match_package": "com.tv.qx",
+      "match_name": "千寻",
+      "expected_cert_sha256": "fce2bdc546e0b2d6e31dc40c382098f8d0ddaef09c4f0ac098a3c3c68c3d0a13",
       "auto_publish": true
     }
   ]
