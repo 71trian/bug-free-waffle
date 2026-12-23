@@ -79,8 +79,9 @@ PCDN_ASSET_NAME_REGEXES = [
 ]
 
 LEGIT_PACKER_SO_RE = re.compile(
-    r"^lib(jiagu|dexhelper|secexe|secpreload|stub|shell|tup|bangcle|ijiami|"
-    r"txshield|nesec|nshield|protect|vmp|virbox|kiwisec)[a-z0-9_\-]*\.so$",
+    r"^(?:libbaiduprotect[a-z0-9_\-]*(?:\.so)?|"
+    r"lib(jiagu|dexhelper|secexe|secpreload|stub|shell|tup|bangcle|ijiami|"
+    r"txshield|nesec|nshield|protect|vmp|virbox|kiwisec)[a-z0-9_\-]*\.so)$",
     re.IGNORECASE,
 )
 
