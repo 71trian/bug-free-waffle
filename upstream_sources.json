@@ -5,7 +5,7 @@
   "yecao_api_base": "https://yecao.app",
   "yecao_secret": "udp-demo-secret",
   "max_min_sdk": 21,
-    "auto_prune_old_assets": true,
+  "auto_prune_old_assets": true,
   "prune_min_age_hours": 12,
   "security": {
     "pcdn_hard_block": true,
