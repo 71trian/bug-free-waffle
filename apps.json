@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-25T17:10:31+08:00",
+  "generated_at": "2026-12-26T07:11:11+08:00",
   "base_url": "http://yunan6688.de5.net",
   "apps": [
     {
@@ -43,15 +43,15 @@
       "key": "hongguo",
       "name": "红果短剧",
       "package": "rocks.aston.hongguotv.android5test",
-      "versionCode": 201,
-      "versionName": "0.2.202",
+      "versionCode": 204,
+      "versionName": "0.2.205",
       "minSdk": 16,
-      "size": 31496753,
-      "sha256": "1E47FE651C64BBF0BA5BA738CCE62AA98E65CEA8D665D0AD494C1127C983B84D",
+      "size": 31515927,
+      "sha256": "FA03939D2C6B7CC15D2945C5CF0356D22D0CB507BA3C2CD2A2AFD2ABC1C078F1",
       "certSha256": "117dc57341c638a6f416ef256e0d9893bcdf7961acfc4c1b270b79bea8b6785f",
-      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/hongguo_201.apk",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/hongguo_204.apk",
       "fallback_urls": [
-        "http://yunan6688.de5.net/dl/hongguo_201.apk"
+        "http://yunan6688.de5.net/dl/hongguo_204.apk"
       ],
       "replace_packages": [],
       "uninstall_before_install": false
