@@ -29,13 +29,13 @@
     },
     {
       "key": "pipigou",
-      "name": "皮皮狗4K",
-      "package": "com.pipigou.cn",
+      "name": "土拨鼠影视",
+      "package": "com.tbstv.live.tw",
       "source_type": "yecao_code",
       "yecao_code": "11AA",
-      "match_package": "com.pipigou.cn",
-      "match_name": "皮皮狗4K",
-      "expected_cert_sha256": "476d7a70dd2077f1ab5489815186d42d7dd78a947a6fccaa0f9f00600a7b7672",
+      "match_package": "com.tbstv.live.tw",
+      "match_name": "土拨鼠影视",
+      "expected_cert_sha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
       "auto_publish": true
     },
     {

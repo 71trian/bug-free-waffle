@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-31T17:49:33+08:00",
+  "generated_at": "2027-01-01T16:27:29+08:00",
   "base_url": "http://yunan6688.de5.net",
   "apps": [
     {
@@ -22,20 +22,21 @@
     },
     {
       "key": "pipigou",
-      "name": "皮皮狗4K",
-      "package": "com.pipigou.cn",
-      "versionCode": 120,
-      "versionName": "8.81",
+      "name": "土拨鼠影视",
+      "package": "com.tbstv.live.tw",
+      "versionCode": 20260603,
+      "versionName": "20260603",
       "minSdk": 16,
-      "size": 36031638,
-      "sha256": "D8C64E0D8DE2468EB5B34C31730FFA9C4B295FA1EA6F3A11AEE24B4B795B11E4",
-      "certSha256": "476d7a70dd2077f1ab5489815186d42d7dd78a947a6fccaa0f9f00600a7b7672",
-      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/pipigou_120.apk",
+      "size": 50956508,
+      "sha256": "D09D126D36C7FC16A50DA734834947EBA8B9028FD58E49E5FF8575330242FD34",
+      "certSha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      "url": "https://github.com/71trian/bug-free-waffle/releases/download/v1/pipigou_tw_20260603.apk",
       "fallback_urls": [
-        "http://yunan6688.de5.net/dl/pipigou_120.apk"
+        "http://yunan6688.de5.net/dl/pipigou_tw_20260603.apk"
       ],
       "replace_packages": [
-        "com.jumi.tv"
+        "com.jumi.tv",
+        "com.pipigou.cn"
       ],
       "uninstall_before_install": false
     },
