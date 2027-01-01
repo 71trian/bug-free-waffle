@@ -58,6 +58,8 @@ PUBLIC_TESTKEY_CERTS = {
 DEFAULT_BLOCKED_PACKAGES = {
     "com.nkzb.tv",
     "com.jumi.tv",
+    "kuying.coowey.tv.com",
+    "com.kanke.tv",
 }
 
 PCDN_ASSET_NAME_REGEXES = [
@@ -87,6 +89,13 @@ LEGIT_PACKER_SO_RE = re.compile(
 
 MAX_LEGIT_ASSET_ELF_BYTES = 3 * 1024 * 1024  # 3 MB
 
+# Known benign FongMi/TVBox local media stream helpers (exempt only from generic
+# non-.so / >3MB heuristics; still unconditionally scanned against PCDN_BINARY_MARKERS)
+LEGIT_MEDIA_PROXY_ASSETS = {
+    "assets/go_proxy_video": 16 * 1024 * 1024,
+    "assets/libmitv.so": 8 * 1024 * 1024,
+}
+
 PCDN_BINARY_MARKERS = (
     b"--enableshareplan",
     b"st.lotso.sdk",
@@ -96,6 +105,9 @@ PCDN_BINARY_MARKERS = (
     b"bt_iotagent",
     b"lotso_app_id",
     b"com.qiniu.upd.agent",
+    b"titannetwork.cn",
+    b"titansdk",
+    b"titan_sdk",
 )
 
 PCDN_MANIFEST_PATTERNS = (
@@ -143,6 +155,9 @@ PCDN_DEX_MARKERS = (
     b"com.qiniu.upd.agent",
     b"com/shenma/tvlauncher/application/titanservice",
     b"com.shenma.tvlauncher.application.titanservice",
+    b"titannetwork.cn",
+    b"titansdk",
+    b"titan_sdk",
     b"com/shenma/tvlauncher/view/jariservice",
     b"com.shenma.tvlauncher.view.jariservice",
     b"com/onething/pcdn",
@@ -400,19 +415,26 @@ def audit_apk_pcdn_security(
                                 endian = "<" if head[5] != 2 else ">"
                                 e_type = struct.unpack_from(f"{endian}H", head, 16)[0]
                                 is_elf_exec = e_type == 2  # ET_EXEC standalone executable
-                            if not base_l.endswith(".so"):
-                                hits.append(
-                                    f"[L2 伪装ELF] assets/res/raw 携带非 .so 隐藏 ELF 可执行文件 `{fname}` ({info.file_size} B)"
-                                )
-                            elif is_elf_exec:
-                                hits.append(
-                                    f"[L2 伪装ELF] assets/res/raw 携带伪装为 .so 的独立可执行 ELF (ET_EXEC) `{fname}` ({info.file_size} B)"
-                                )
-                            elif not is_legit_packer and info.file_size >= MAX_LEGIT_ASSET_ELF_BYTES:
-                                hits.append(
-                                    f"[L2 超大隐藏ELF] assets/res/raw 携带超大 ELF 二进制 `{fname}` ({info.file_size} B)"
-                                )
-                            sample = (head + ef.read(8 * 1024 * 1024)).lower()
+                            media_proxy_limit = LEGIT_MEDIA_PROXY_ASSETS.get(name_l)
+                            is_legit_media_proxy = (
+                                media_proxy_limit is not None
+                                and not is_elf_exec
+                                and info.file_size <= media_proxy_limit
+                            )
+                            if not is_legit_media_proxy:
+                                if not base_l.endswith(".so"):
+                                    hits.append(
+                                        f"[L2 伪装ELF] assets/res/raw 携带非 .so 隐藏 ELF 可执行文件 `{fname}` ({info.file_size} B)"
+                                    )
+                                elif is_elf_exec:
+                                    hits.append(
+                                        f"[L2 伪装ELF] assets/res/raw 携带伪装为 .so 的独立可执行 ELF (ET_EXEC) `{fname}` ({info.file_size} B)"
+                                    )
+                                elif not is_legit_packer and info.file_size >= MAX_LEGIT_ASSET_ELF_BYTES:
+                                    hits.append(
+                                        f"[L2 超大隐藏ELF] assets/res/raw 携带超大 ELF 二进制 `{fname}` ({info.file_size} B)"
+                                    )
+                            sample = (head + ef.read(16 * 1024 * 1024)).lower()
                             for bm in PCDN_BINARY_MARKERS:
                                 if bm in sample:
                                     hits.append(
